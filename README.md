@@ -292,6 +292,3 @@ See `infrastructure/scripts/init-timescale.sql` for details.
 
 ---
 
-## License
-
-MIT
