@@ -1,0 +1,40 @@
+ => CACHED [dashboard base 2/3] WORKDIR /app                                                                       0.0s
+ => CACHED [gateway runner 3/5] RUN apk add --no-cache curl                                                        0.0s
+ => CANCELED [worker 3/6] RUN apt-get update && apt-get install -y --no-install-recommends     libpq-dev     gcc  12.6s
+ => CACHED [gateway base 3/3] RUN corepack enable && corepack prepare pnpm@latest --activate                       0.0s
+ => CACHED [dashboard deps 1/4] COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./                            0.0s
+ => CACHED [dashboard deps 2/4] COPY artifacts/dashboard/package.json ./artifacts/dashboard/                       0.0s
+ => CACHED [dashboard deps 3/4] COPY lib/api-client-react/package.json ./lib/api-client-react/                     0.0s
+ => CANCELED [dashboard deps 4/4] RUN pnpm install --frozen-lockfile --ignore-scripts                             12.6s
+ => CACHED [demo-api deps 1/3] COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./                             0.0s
+ => CACHED [demo-api deps 2/3] COPY apps/demo-api/package.json ./apps/demo-api/                                    0.0s
+ => [demo-api deps 3/3] RUN pnpm install --frozen-lockfile --ignore-scripts                                        6.8s
+ => CACHED [gateway deps 1/6] COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./                              0.0s
+ => CACHED [gateway deps 2/6] COPY artifacts/api-server/package.json ./artifacts/api-server/                       0.0s
+ => CACHED [gateway deps 3/6] COPY lib/db/package.json ./lib/db/                                                   0.0s
+ => CACHED [gateway deps 4/6] COPY lib/api-zod/package.json ./lib/api-zod/                                         0.0s
+ => CACHED [gateway deps 5/6] COPY lib/api-spec/package.json ./lib/api-spec/                                       0.0s
+ => [gateway deps 6/6] RUN pnpm install --frozen-lockfile --ignore-scripts                                        12.4s
+ => [demo-api builder 1/2] COPY apps/demo-api/ ./apps/demo-api/                                                    0.4s
+ => [demo-api builder 2/2] RUN pnpm --filter @workspace/demo-api run build                                         4.2s
+ => ERROR [demo-api runner 4/5] COPY --from=builder /app/apps/demo-api/dist ./dist                                 0.0s
+------
+ > [demo-api runner 4/5] COPY --from=builder /app/apps/demo-api/dist ./dist:
+------
+Dockerfile.demo:17
+
+--------------------
+
+  15 |     WORKDIR /app
+
+  16 |     RUN apk add --no-cache curl
+
+  17 | >>> COPY --from=builder /app/apps/demo-api/dist ./dist
+
+  18 |     COPY --from=builder /app/node_modules ./node_modules
+
+  19 |
+
+--------------------
+
+target demo-api: failed to solve: failed to compute cache key: failed to calculate checksum of ref kg4k8wtkksdeh6zj270cs193y::y4902uxgtq5cdoahqxvidtlm9: "/app/apps/demo-api/dist": not found

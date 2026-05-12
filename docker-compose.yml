@@ -1,0 +1,180 @@
+# ============================================================
+# PulseBoard — Local Development Stack
+# ============================================================
+#
+# Dashboard  → http://localhost:3000
+# Gateway    → http://localhost:4000/api/healthz
+# PostgreSQL → localhost:5432
+# Redis      → localhost:6379
+#
+# Run:
+# docker compose up --build
+#
+# ============================================================
+
+services:
+
+  # ================= DATABASE =================
+
+  timescaledb:
+    image: timescale/timescaledb:latest-pg15
+    container_name: pulseboard_timescaledb
+
+    restart: unless-stopped
+
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-pulseboard}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-pulseboard123}
+      POSTGRES_DB: ${POSTGRES_DB:-pulseboard}
+
+    ports:
+      - "5432:5432"
+
+    volumes:
+      - timescaledb_data:/var/lib/postgresql/data
+      - ./infrastructure/scripts/init-timescale.sql:/docker-entrypoint-initdb.d/01-init.sql
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-pulseboard}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+
+  # ================= REDIS ====================
+
+  redis:
+    image: redis:7-alpine
+
+    container_name: pulseboard_redis
+
+    restart: unless-stopped
+
+    command: redis-server --appendonly yes --requirepass ${REDIS_PASSWORD:-redis123}
+
+    ports:
+      - "6379:6379"
+
+    volumes:
+      - redis_data:/data
+
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:-redis123}", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+
+  # ================= GATEWAY ==================
+
+  gateway:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.gateway
+
+    container_name: pulseboard_gateway
+
+    restart: unless-stopped
+
+    ports:
+      - "4000:4000"
+
+    environment:
+      NODE_ENV: production
+
+      PORT: 4000
+
+      DATABASE_URL: postgresql://${POSTGRES_USER:-pulseboard}:${POSTGRES_PASSWORD:-pulseboard123}@timescaledb:5432/${POSTGRES_DB:-pulseboard}
+
+      REDIS_URL: redis://:${REDIS_PASSWORD:-redis123}@redis:6379
+
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET}
+
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET}
+
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3000}
+
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+
+    depends_on:
+      timescaledb:
+        condition: service_healthy
+
+      redis:
+        condition: service_healthy
+
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:4000/api/healthz"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+
+  # ================= WORKER ===================
+
+  worker:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.worker
+
+    container_name: pulseboard_worker
+
+    restart: unless-stopped
+
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-pulseboard}:${POSTGRES_PASSWORD:-pulseboard123}@timescaledb:5432/${POSTGRES_DB:-pulseboard}
+
+      REDIS_URL: redis://:${REDIS_PASSWORD:-redis123}@redis:6379
+
+      CELERY_BROKER_URL: redis://:${REDIS_PASSWORD:-redis123}@redis:6379/0
+
+      CELERY_RESULT_BACKEND: redis://:${REDIS_PASSWORD:-redis123}@redis:6379/1
+
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+
+    depends_on:
+      timescaledb:
+        condition: service_healthy
+
+      redis:
+        condition: service_healthy
+
+
+  # ================= DASHBOARD =================
+
+  dashboard:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.dashboard
+
+    container_name: pulseboard_dashboard
+
+    restart: unless-stopped
+
+    ports:
+      - "3000:80"
+
+    environment:
+      VITE_API_URL: ${VITE_API_URL:-http://localhost:4000}
+
+    depends_on:
+      - gateway
+
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:80"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+
+# ================= VOLUMES ====================
+
+volumes:
+  timescaledb_data:
+  redis_data:

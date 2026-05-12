@@ -1,0 +1,616 @@
+You are a senior Staff Software Engineer and DevOps architect. Build a COMPLETE production-grade full-stack observability platform called “PulseBoard”.
+
+IMPORTANT:
+- Return the ENTIRE project as if you are generating a real-world production repository.
+- Generate EVERY file with FULL code.
+- Do NOT leave placeholders like “implement later”.
+- Do NOT skip configs.
+- Do NOT summarize.
+- Do NOT explain concepts unless writing documentation files.
+- Generate the project in production-ready structure.
+- Assume the user is a beginner and needs step-by-step setup instructions.
+- Every backend/frontend service must be fully runnable locally with Docker Compose.
+- The entire project must also be deployable to Railway + Vercel.
+- Include detailed README.md files in every major folder.
+- Include .env.example everywhere needed.
+- Include sample test data generation.
+- Include CI/CD.
+- Include Swagger/OpenAPI docs.
+- Include screenshots section placeholders in README.
+- Include seed scripts.
+- Include complete API docs.
+- Include deployment instructions for beginners.
+- Include exact commands to run.
+- Include explanations of where to click on Railway and Vercel dashboards.
+- Include troubleshooting section.
+- Include interview questions section.
+- Include resume bullet points.
+- Include architecture explanation.
+- Include sequence diagrams in markdown.
+- Include database schema explanation.
+- Include complete npm package publishing instructions.
+- Include Docker deployment instructions.
+- Include health checks.
+- Include logging.
+- Include error handling middleware.
+- Include RBAC auth.
+- Include WebSocket live updates.
+- Include Redis Streams async pipeline.
+- Include TimescaleDB hypertables.
+- Include alerting system.
+- Include email + webhook alerts.
+- Include rate limiting.
+- Include batching in SDK.
+- Include charts in frontend.
+- Include Jest + Pytest tests.
+- Include GitHub Actions workflows.
+- Include Railway deployment configs.
+- Include Vercel deployment configs.
+- Include architecture diagrams using Mermaid.
+- Include detailed comments inside code.
+- Make this portfolio/interview quality.
+
+====================================================
+PROJECT NAME
+====================================================
+
+PulseBoard
+
+====================================================
+GOAL
+====================================================
+
+Build a distributed observability platform similar to Datadog/NewRelic-lite.
+
+The system should:
+- receive API traces from instrumented applications
+- stream events asynchronously
+- aggregate metrics
+- compute p50/p95/p99 latency
+- store time-series metrics
+- trigger alerts
+- visualize everything in a real-time dashboard
+
+====================================================
+TECH STACK
+====================================================
+
+Frontend:
+- React
+- TypeScript
+- Vite
+- TailwindCSS
+- Recharts
+- Socket.io client
+- Axios
+- React Router
+- React Query
+
+Gateway Service:
+- Node.js
+- Fastify
+- TypeScript
+- Socket.io
+- JWT Auth
+- RBAC
+- Swagger/OpenAPI
+- Redis
+- PostgreSQL
+- Prisma ORM
+
+Aggregation Worker:
+- Python
+- FastAPI
+- Celery
+- Redis Streams
+- SQLAlchemy
+- psycopg2
+- TimescaleDB
+
+Database:
+- PostgreSQL
+- TimescaleDB extension
+
+Streaming:
+- Redis Streams
+- Consumer Groups
+
+Infrastructure:
+- Docker Compose
+- GitHub Actions
+- Railway
+- Vercel
+
+Testing:
+- Jest
+- Supertest
+- Pytest
+
+====================================================
+SYSTEM ARCHITECTURE
+====================================================
+
+Flow:
+
+Fastify SDK
+→ Gateway API
+→ Redis Streams
+→ Python aggregation worker
+→ TimescaleDB/Postgres
+→ WebSocket push
+→ React dashboard
+
+====================================================
+MONOREPO STRUCTURE
+====================================================
+
+pulseboard/
+│
+├── apps/
+│   ├── gateway/
+│   ├── worker/
+│   ├── dashboard/
+│   └── demo-api/
+│
+├── packages/
+│   └── fastify-sdk/
+│
+├── infrastructure/
+│   ├── docker/
+│   ├── railway/
+│   └── scripts/
+│
+├── docs/
+│
+├── .github/workflows/
+│
+├── docker-compose.yml
+├── README.md
+└── .env.example
+
+====================================================
+FEATURES TO IMPLEMENT
+====================================================
+
+====================================================
+1. AUTH SYSTEM
+====================================================
+
+Implement:
+- Register
+- Login
+- Refresh token
+- JWT access token
+- RBAC roles:
+  - owner
+  - viewer
+
+Users can:
+- create projects
+- generate API keys
+- configure alerts
+
+====================================================
+2. PROJECT MANAGEMENT
+====================================================
+
+CRUD APIs:
+- create project
+- delete project
+- list projects
+
+Each project has:
+- id
+- name
+- apiKey
+- ownerId
+
+====================================================
+3. TRACE INGESTION API
+====================================================
+
+POST /api/v1/ingest
+
+Receives batched traces:
+[
+  {
+    route: "/users",
+    method: "GET",
+    statusCode: 200,
+    latency: 125,
+    timestamp: ...
+  }
+]
+
+Gateway must:
+- validate schema
+- authenticate apiKey
+- push raw traces to Redis Stream
+- never block on aggregation
+- return quickly
+
+Use:
+XADD
+
+====================================================
+4. REDIS STREAMS
+====================================================
+
+Use:
+- consumer groups
+- XREADGROUP
+
+Explain in docs:
+- why streams over queues
+- replayability
+- durability
+- async decoupling
+
+====================================================
+5. PYTHON AGGREGATION WORKER
+====================================================
+
+Build Celery worker that:
+- reads traces every 10s
+- groups by:
+  - route
+  - minute
+- computes:
+  - p50
+  - p95
+  - p99
+  - request count
+  - error rate
+  - status distribution
+
+Use:
+statistics.quantiles()
+
+Store aggregated rows in TimescaleDB.
+
+====================================================
+6. TIMESCALEDB
+====================================================
+
+Create hypertables.
+
+Metrics table:
+- id
+- project_id
+- route
+- minute_bucket
+- p50
+- p95
+- p99
+- request_count
+- error_rate
+
+Use:
+time_bucket('1 minute', timestamp)
+
+Include:
+- SQL migration scripts
+- explanation of hypertables
+- partitioning explanation
+
+====================================================
+7. ALERTING SYSTEM
+====================================================
+
+Users can configure:
+- p99 threshold
+- error rate threshold
+
+Worker checks thresholds after aggregation.
+
+If exceeded:
+- send email
+- send webhook
+
+Implement:
+- Nodemailer
+- webhook POST
+
+====================================================
+8. WEBSOCKET REAL-TIME UPDATES
+====================================================
+
+Gateway subscribes to aggregated updates.
+
+Frontend receives:
+- live charts
+- alerts
+- metrics
+
+Use:
+Socket.io
+
+====================================================
+9. REACT DASHBOARD
+====================================================
+
+Pages:
+- Login
+- Register
+- Dashboard
+- Project Details
+- Alerts
+- Settings
+
+Dashboard widgets:
+- live p50/p95/p99 chart
+- error rate chart
+- request volume chart
+- endpoint leaderboard
+- alert history
+
+Use:
+- Tailwind
+- responsive layout
+- dark theme
+- loading states
+- empty states
+
+====================================================
+10. FASTIFY SDK PACKAGE
+====================================================
+
+Build npm package:
+
+@pranav/pulseboard-fastify
+
+Usage:
+fastify.register(pulseboard, {
+  apiKey,
+  endpoint
+})
+
+SDK should:
+- hook onRequest
+- hook onResponse
+- capture:
+  - route
+  - method
+  - latency
+  - status
+- batch events
+- flush every:
+  - 50 events OR
+  - 5 seconds
+- async non-blocking
+
+Include:
+- package.json
+- tsup build
+- npm publish guide
+- semantic versioning
+- README
+
+====================================================
+11. DEMO API
+====================================================
+
+Create sample Fastify app instrumented using SDK.
+
+Routes:
+- /fast
+- /slow
+- /error
+- /random
+
+Used to generate traces.
+
+====================================================
+12. TESTING
+====================================================
+
+Gateway:
+- Jest
+- Supertest
+
+Worker:
+- Pytest
+
+Minimum:
+- 85% coverage
+
+====================================================
+13. DOCKER
+====================================================
+
+Create:
+- docker-compose.yml
+
+Services:
+- postgres
+- timescaledb
+- redis
+- gateway
+- worker
+- dashboard
+- demo-api
+
+Include:
+- healthchecks
+- restart policies
+- named volumes
+
+====================================================
+14. GITHUB ACTIONS
+====================================================
+
+Create workflows:
+- lint
+- test
+- build
+
+====================================================
+15. RAILWAY DEPLOYMENT
+====================================================
+
+Generate COMPLETE beginner-friendly deployment guide.
+
+Explain:
+STEP BY STEP:
+1. create Railway account
+2. click new project
+3. deploy postgres
+4. deploy redis
+5. deploy gateway
+6. deploy worker
+7. environment variables
+8. domains
+9. logs
+10. networking
+
+Include:
+- exact environment variables
+- screenshots placeholders
+- troubleshooting
+
+Generate:
+railway.json
+
+====================================================
+16. VERCEL DEPLOYMENT
+====================================================
+
+Frontend deployed on Vercel.
+
+Generate:
+- vercel.json
+- environment variables
+- build settings
+
+Explain:
+- how to connect GitHub
+- how to add env vars
+- how to redeploy
+
+====================================================
+17. BEGINNER DOCUMENTATION
+====================================================
+
+VERY IMPORTANT.
+
+Create docs as if user knows NOTHING.
+
+Include:
+- what is Redis
+- what is TimescaleDB
+- what is WebSocket
+- what is Docker
+- what is Redis Streams
+- why async pipelines matter
+
+Create:
+docs/
+  getting-started.md
+  local-setup.md
+  architecture.md
+  deployment.md
+  troubleshooting.md
+  interview-prep.md
+
+====================================================
+18. LOCAL SETUP GUIDE
+====================================================
+
+Write exact instructions:
+
+- install Node
+- install Python
+- install Docker Desktop
+- install Git
+
+Then:
+- clone repo
+- copy .env
+- docker compose up
+- open URLs
+
+Explain:
+which file to open
+where to change credentials
+how to reset database
+how to view Redis data
+how to inspect TimescaleDB
+
+====================================================
+19. DATABASE SETUP
+====================================================
+
+Include:
+- Prisma schema
+- SQLAlchemy models
+- migrations
+
+Explain:
+- where DB credentials go
+- how to create DB locally
+- how Railway provides DATABASE_URL
+
+====================================================
+20. RESUME SECTION
+====================================================
+
+Generate polished resume bullets.
+
+====================================================
+21. INTERVIEW QUESTIONS SECTION
+====================================================
+
+Generate:
+- architecture questions
+- Redis questions
+- WebSocket questions
+- async system design questions
+- p95/p99 questions
+- Docker questions
+- deployment questions
+
+====================================================
+22. README
+====================================================
+
+Top-level README must include:
+- project overview
+- architecture image using Mermaid
+- local setup
+- deployment
+- screenshots placeholders
+- tech stack
+- features
+- learning outcomes
+- challenges solved
+
+====================================================
+23. IMPORTANT CODING REQUIREMENTS
+====================================================
+
+- Use TypeScript everywhere in Node.js
+- Use strict typing
+- Use ESLint + Prettier
+- Use modular architecture
+- Use environment validation
+- Use centralized error handling
+- Use logger
+- Use async/await
+- Use DTO validation
+- Use production-ready folder structure
+- Add comments explaining WHY not just WHAT
+- Add realistic seed data
+- Add sample charts
+
+====================================================
+24. OUTPUT FORMAT
+====================================================
+
+Return:
+1. FULL repository tree
+2. Then EVERY file with complete code
+3. Separate each file clearly:
+
+FILE: apps/gateway/src/main.ts
+```ts
+...full code...

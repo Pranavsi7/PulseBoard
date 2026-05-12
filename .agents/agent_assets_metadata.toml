@@ -1,0 +1,8 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "GM0H0lSKUvTHbSXgE8Cej"
+uri = "file://pulseboard.zip"
+type = "unspecified"
+title = "PulseBoard — Fixed Docker Build"

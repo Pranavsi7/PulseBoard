@@ -1,0 +1,814 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 1.0.0
+  description: PulseBoard Observability Platform API
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: auth
+    description: Authentication operations
+  - name: projects
+    description: Project management
+  - name: traces
+    description: Trace ingestion
+  - name: metrics
+    description: Aggregated metrics
+  - name: alerts
+    description: Alert configuration and history
+  - name: dashboard
+    description: Dashboard summary endpoints
+
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  /auth/register:
+    post:
+      operationId: register
+      tags: [auth]
+      summary: Register a new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterInput"
+      responses:
+        "201":
+          description: Registered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Email already in use
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Log in
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginInput"
+      responses:
+        "200":
+          description: Authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/refresh:
+    post:
+      operationId: refreshToken
+      tags: [auth]
+      summary: Refresh access token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RefreshInput"
+      responses:
+        "200":
+          description: New tokens
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: Invalid refresh token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get current authenticated user
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /projects:
+    get:
+      operationId: listProjects
+      tags: [projects]
+      summary: List all projects for the current user
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: List of projects
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Project"
+    post:
+      operationId: createProject
+      tags: [projects]
+      summary: Create a new project
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProjectInput"
+      responses:
+        "201":
+          description: Created project
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Project"
+
+  /projects/{id}:
+    get:
+      operationId: getProject
+      tags: [projects]
+      summary: Get a project by ID
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Project
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Project"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deleteProject
+      tags: [projects]
+      summary: Delete a project
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Deleted
+
+  /projects/{id}/rotate-key:
+    post:
+      operationId: rotateApiKey
+      tags: [projects]
+      summary: Rotate the API key for a project
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: New API key
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Project"
+
+  /ingest:
+    post:
+      operationId: ingestTraces
+      tags: [traces]
+      summary: Ingest a batch of traces
+      description: Authenticated via X-API-Key header (project API key)
+      security:
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TracesBatch"
+      responses:
+        "202":
+          description: Accepted for async processing
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IngestResponse"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /projects/{id}/metrics:
+    get:
+      operationId: getMetrics
+      tags: [metrics]
+      summary: Get aggregated metrics for a project
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: from
+          in: query
+          schema:
+            type: string
+          description: ISO timestamp start (default last 1h)
+        - name: to
+          in: query
+          schema:
+            type: string
+          description: ISO timestamp end (default now)
+        - name: route
+          in: query
+          schema:
+            type: string
+          description: Filter by specific route
+      responses:
+        "200":
+          description: Metrics
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Metric"
+
+  /projects/{id}/metrics/summary:
+    get:
+      operationId: getMetricsSummary
+      tags: [metrics]
+      summary: Get a high-level summary of metrics for the dashboard
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Metrics summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MetricsSummary"
+
+  /projects/{id}/metrics/endpoints:
+    get:
+      operationId: getEndpointLeaderboard
+      tags: [metrics]
+      summary: Top endpoints ranked by request volume
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: integer
+          description: Max endpoints to return (default 10)
+      responses:
+        "200":
+          description: Endpoint leaderboard
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/EndpointStat"
+
+  /projects/{id}/alerts:
+    get:
+      operationId: listAlerts
+      tags: [alerts]
+      summary: List alert configurations for a project
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Alert configs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Alert"
+    post:
+      operationId: createAlert
+      tags: [alerts]
+      summary: Create an alert configuration
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AlertInput"
+      responses:
+        "201":
+          description: Created alert
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Alert"
+
+  /projects/{id}/alerts/{alertId}:
+    put:
+      operationId: updateAlert
+      tags: [alerts]
+      summary: Update an alert configuration
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: alertId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AlertInput"
+      responses:
+        "200":
+          description: Updated alert
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Alert"
+    delete:
+      operationId: deleteAlert
+      tags: [alerts]
+      summary: Delete an alert configuration
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: alertId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Deleted
+
+  /projects/{id}/alert-events:
+    get:
+      operationId: listAlertEvents
+      tags: [alerts]
+      summary: List recent alert trigger events for a project
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: integer
+          description: Max events to return (default 50)
+      responses:
+        "200":
+          description: Alert events
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AlertEvent"
+
+  /dashboard/overview:
+    get:
+      operationId: getDashboardOverview
+      tags: [dashboard]
+      summary: Cross-project overview for the authenticated user
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Overview
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardOverview"
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-API-Key
+
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+        timestamp:
+          type: string
+        version:
+          type: string
+      required:
+        - status
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    RegisterInput:
+      type: object
+      required: [email, password, name]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 8
+        name:
+          type: string
+          minLength: 1
+
+    LoginInput:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+
+    RefreshInput:
+      type: object
+      required: [refreshToken]
+      properties:
+        refreshToken:
+          type: string
+
+    AuthResponse:
+      type: object
+      required: [accessToken, refreshToken, user]
+      properties:
+        accessToken:
+          type: string
+        refreshToken:
+          type: string
+        user:
+          $ref: "#/components/schemas/User"
+
+    User:
+      type: object
+      required: [id, email, name, role, createdAt]
+      properties:
+        id:
+          type: string
+        email:
+          type: string
+        name:
+          type: string
+        role:
+          type: string
+          enum: [owner, viewer]
+        createdAt:
+          type: string
+          format: date-time
+
+    ProjectInput:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+        description:
+          type: string
+          nullable: true
+
+    Project:
+      type: object
+      required: [id, name, apiKey, ownerId, createdAt]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        apiKey:
+          type: string
+        ownerId:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        description:
+          type: ["string", "null"]
+
+    TracesBatch:
+      type: object
+      required: [traces]
+      properties:
+        traces:
+          type: array
+          items:
+            $ref: "#/components/schemas/TraceInput"
+
+    TraceInput:
+      type: object
+      required: [route, method, statusCode, latency, timestamp]
+      properties:
+        route:
+          type: string
+        method:
+          type: string
+          enum: [GET, POST, PUT, PATCH, DELETE, OPTIONS, HEAD]
+        statusCode:
+          type: integer
+        latency:
+          type: number
+          description: Latency in milliseconds
+        timestamp:
+          type: string
+          format: date-time
+        metadata:
+          type: object
+          additionalProperties: true
+
+    IngestResponse:
+      type: object
+      required: [accepted, queued]
+      properties:
+        accepted:
+          type: integer
+        queued:
+          type: boolean
+
+    Metric:
+      type: object
+      required: [id, projectId, route, minuteBucket, p50, p95, p99, requestCount, errorRate, createdAt]
+      properties:
+        id:
+          type: string
+        projectId:
+          type: string
+        route:
+          type: string
+        minuteBucket:
+          type: string
+          format: date-time
+        p50:
+          type: number
+        p95:
+          type: number
+        p99:
+          type: number
+        requestCount:
+          type: integer
+        errorRate:
+          type: number
+          description: Error rate 0-1
+        createdAt:
+          type: string
+          format: date-time
+
+    MetricsSummary:
+      type: object
+      required: [totalRequests, avgP50, avgP95, avgP99, overallErrorRate, activeRoutes, recentAlerts]
+      properties:
+        totalRequests:
+          type: integer
+        avgP50:
+          type: number
+        avgP95:
+          type: number
+        avgP99:
+          type: number
+        overallErrorRate:
+          type: number
+        activeRoutes:
+          type: integer
+        recentAlerts:
+          type: integer
+
+    EndpointStat:
+      type: object
+      required: [route, requestCount, avgLatency, errorRate, p99]
+      properties:
+        route:
+          type: string
+        requestCount:
+          type: integer
+        avgLatency:
+          type: number
+        errorRate:
+          type: number
+        p99:
+          type: number
+
+    AlertInput:
+      type: object
+      required: [name, metric, threshold]
+      properties:
+        name:
+          type: string
+          minLength: 1
+        metric:
+          type: string
+          enum: [p99_latency, p95_latency, error_rate, request_count]
+        threshold:
+          type: number
+        route:
+          type: ["string", "null"]
+          description: Optional route filter
+        webhookUrl:
+          type: ["string", "null"]
+        emailTo:
+          type: ["string", "null"]
+        enabled:
+          type: boolean
+
+    Alert:
+      type: object
+      required: [id, projectId, name, metric, threshold, enabled, createdAt]
+      properties:
+        id:
+          type: string
+        projectId:
+          type: string
+        name:
+          type: string
+        metric:
+          type: string
+          enum: [p99_latency, p95_latency, error_rate, request_count]
+        threshold:
+          type: number
+        route:
+          type: ["string", "null"]
+        webhookUrl:
+          type: ["string", "null"]
+        emailTo:
+          type: ["string", "null"]
+        enabled:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+
+    AlertEvent:
+      type: object
+      required: [id, alertId, projectId, triggeredAt, value, threshold, metric, route]
+      properties:
+        id:
+          type: string
+        alertId:
+          type: string
+        projectId:
+          type: string
+        triggeredAt:
+          type: string
+          format: date-time
+        value:
+          type: number
+        threshold:
+          type: number
+        metric:
+          type: string
+        route:
+          type: string
+        resolved:
+          type: boolean
+
+    DashboardOverview:
+      type: object
+      required: [totalProjects, totalRequests24h, avgErrorRate24h, topProject]
+      properties:
+        totalProjects:
+          type: integer
+        totalRequests24h:
+          type: integer
+        avgErrorRate24h:
+          type: number
+        topProject:
+          type: ["string", "null"]
+          description: Name of project with most traffic
+        alertsFired24h:
+          type: integer

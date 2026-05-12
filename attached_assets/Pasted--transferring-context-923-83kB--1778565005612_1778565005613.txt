@@ -1,0 +1,69 @@
+> => transferring context: 923.83kB                                                                              0.1s
+ => CACHED [dashboard runner 1/3] FROM docker.io/library/nginx:alpine@sha256:5616878291a2eed594aee8db4dade5878cf7  0.1s
+ => => resolve docker.io/library/nginx:alpine@sha256:5616878291a2eed594aee8db4dade5878cf7edcb475e59193904b198d9b8  0.1s
+ => [worker 1/6] FROM docker.io/library/python:3.12-slim@sha256:ec948fa5f90f4f8907e89f4800cfd2d2e91e391a4bce4a6a  18.8s
+ => => resolve docker.io/library/python:3.12-slim@sha256:ec948fa5f90f4f8907e89f4800cfd2d2e91e391a4bce4a6afa77ba26  0.0s
+ => => sha256:b33ff618953dcb6177e78bc33883a49817e571a1d9f0a3aa039e3228e0f21684 250B / 250B                         0.7s
+ => => sha256:759e0c85a86e6d82ceccf351143d3f4a17e4ba196c9684240898abe3b8ec13a9 12.11MB / 12.11MB                   1.7s
+ => => sha256:797809503061a7d1332e7b5c3df030896846f0a6a179f90060e85564dca1cf65 1.29MB / 1.29MB                     1.4s
+ => => sha256:57fb71246055257a374deb7564ceca10f43c2352572b501efc08add5d24ebb61 29.78MB / 29.78MB                   7.8s
+ => => extracting sha256:57fb71246055257a374deb7564ceca10f43c2352572b501efc08add5d24ebb61                          7.7s
+ => => extracting sha256:797809503061a7d1332e7b5c3df030896846f0a6a179f90060e85564dca1cf65                          0.4s
+ => => extracting sha256:759e0c85a86e6d82ceccf351143d3f4a17e4ba196c9684240898abe3b8ec13a9                          0.7s
+ => => extracting sha256:b33ff618953dcb6177e78bc33883a49817e571a1d9f0a3aa039e3228e0f21684                          0.1s
+ => [worker internal] load build context                                                                           0.2s
+ => => transferring context: 15.06kB                                                                               0.0s
+ => [demo-api base 2/3] WORKDIR /app                                                                               7.7s
+ => [gateway base 3/3] RUN corepack enable && corepack prepare pnpm@latest --activate                              7.1s
+ => [gateway runner 3/6] RUN apk add --no-cache curl                                                               6.1s
+ => [worker 2/6] WORKDIR /app                                                                                      2.7s
+ => CANCELED [worker 3/6] RUN apt-get update && apt-get install -y --no-install-recommends     libpq-dev     gcc  13.4s
+ => [dashboard deps 1/3] COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./                                   0.2s
+ => CACHED [dashboard deps 1/4] COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./                            0.0s
+ => [dashboard deps 2/4] COPY artifacts/dashboard/package.json ./artifacts/dashboard/                              0.2s
+ => CACHED [gateway deps 1/6] COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./                              0.0s
+ => [gateway deps 2/6] COPY artifacts/api-server/package.json ./artifacts/api-server/                              0.2s
+ => [demo-api deps 2/3] COPY apps/demo-api/package.json ./apps/demo-api/                                           0.1s
+ => ERROR [demo-api deps 3/3] RUN pnpm install --frozen-lockfile                                                   8.1s
+ => [dashboard deps 3/4] COPY lib/api-client-react/package.json ./lib/api-client-react/                            0.2s
+ => [gateway deps 3/6] COPY lib/db/package.json ./lib/db/                                                          0.1s
+ => [gateway deps 4/6] COPY lib/api-zod/package.json ./lib/api-zod/                                                0.3s
+ => CANCELED [dashboard deps 4/4] RUN pnpm install --frozen-lockfile                                               9.6s
+ => [gateway deps 5/6] COPY lib/api-spec/package.json ./lib/api-spec/                                              0.1s
+ => CANCELED [gateway deps 6/6] RUN pnpm install --frozen-lockfile                                                 9.2s
+------
+ > [demo-api deps 3/3] RUN pnpm install --frozen-lockfile:
+2.271 Lockfile is up to date, resolution step is skipped
+2.388 Progress: resolved 1, reused 0, downloaded 0, added 0
+2.396 Packages: +2
+2.396 ++
+3.470 Progress: resolved 2, reused 0, downloaded 0, added 0
+4.504 Progress: resolved 2, reused 0, downloaded 1, added 1
+5.054 Progress: resolved 2, reused 0, downloaded 2, added 2, done
+5.447
+5.447 devDependencies:
+5.447 + prettier 3.8.1
+5.447 + typescript 5.9.3
+5.447
+5.510 . preinstall$ sh -c 'rm -f package-lock.json yarn.lock; case "$npm_config_user_agent" in pnpm/*) ;; *) echo "Use pnpm instead" >&2; exit 1 ;; esac'
+5.614 . preinstall: Use pnpm instead
+5.614 . preinstall: Failed
+5.665 [ELIFECYCLE] Command failed with exit code 1.
+------
+Dockerfile.demo:8
+
+--------------------
+
+   6 |     COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
+
+   7 |     COPY apps/demo-api/package.json ./apps/demo-api/
+
+   8 | >>> RUN pnpm install --frozen-lockfile
+
+   9 |
+
+  10 |     FROM deps AS builder
+
+--------------------
+
+target demo-api: failed to solve: process "/bin/sh -c pnpm install --frozen-lockfile" did not complete successfully: exit code: 1
