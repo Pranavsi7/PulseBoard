@@ -5,6 +5,7 @@
 Real-time API latency tracking (p50/p95/p99), error rates, endpoint leaderboards, and configurable alerting with webhook delivery. Built with React + Node.js/Express + Python + TimescaleDB + Redis Streams.
 
 ---
+<img width="1915" height="958" alt="image" src="https://github.com/user-attachments/assets/227979b6-f7da-4af5-91fa-b1730b7c055c" />
 
 ## What it does
 
